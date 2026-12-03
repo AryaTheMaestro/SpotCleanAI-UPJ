@@ -6,5 +6,10 @@ maxUploadSize = 10   # MB, samakan dengan MAX_UPLOAD_MB di config.py
 [browser]
 gatherUsageStats = false
 
-[theme]
+# Warna diatur per mode (terang/gelap) supaya pilihan tema Light/Dark/System
+# di menu kanan atas tetap muncul. Satu [theme] tunggal akan menghilangkannya.
+[theme.light]
+primaryColor = "#2a9d8f"
+
+[theme.dark]
 primaryColor = "#2a9d8f"
