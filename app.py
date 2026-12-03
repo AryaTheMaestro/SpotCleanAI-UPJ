@@ -214,8 +214,8 @@ def draw_detections(image: Image.Image, detections: list[Detection]) -> Image.Im
 # --------------------------------------------------------------------------- #
 CSS = """
 <style>
-#MainMenu, footer {visibility: hidden;}
-.block-container {max-width: 820px; padding-top: 1.5rem; padding-bottom: 2rem;}
+/* Beri ruang untuk bar atas Streamlit (menu tema Light/Dark/System ada di sana). */
+.block-container {max-width: 820px; padding-top: 4.5rem; padding-bottom: 2rem;}
 
 /* Header */
 .sc-hero {position: relative; overflow: hidden; padding: 1.4rem 1.5rem; border-radius: 18px;
