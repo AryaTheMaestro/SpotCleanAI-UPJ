@@ -221,10 +221,8 @@ CSS = """
 .sc-hero {position: relative; overflow: hidden; padding: 1.4rem 1.5rem; border-radius: 18px;
           margin-bottom: 1.2rem; color: #fff;
           background: linear-gradient(135deg, #2a9d8f 0%, #1f7a72 45%, #264653 100%);
-          box-shadow: 0 10px 28px rgba(38, 70, 83, .22);}
-.sc-hero::after {content: ""; position: absolute; right: -50px; top: -50px; width: 180px; height: 180px;
-                 border-radius: 50%; background: rgba(255, 255, 255, .08);}
-.sc-hero h1 {margin: 0; padding: 0; font-size: 1.9rem; font-weight: 800; color: #fff; letter-spacing: -.01em;}
+          box-shadow: 0 4px 14px rgba(38, 70, 83, .15);}
+.sc-hero h1 {margin: 0; padding: 0; font-size: 1.9rem; font-weight: 700; color: #fff; letter-spacing: -.01em;}
 .sc-hero p {margin: .4rem 0 0 0; opacity: .9; font-size: .93rem; line-height: 1.45; max-width: 36rem;}
 .sc-chips {display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem;}
 .sc-chip {display: inline-flex; align-items: center; gap: .4rem; padding: .22rem .65rem; border-radius: 999px;
@@ -279,7 +277,7 @@ def threshold_controls() -> tuple[float, float]:
     if "conf_threshold" not in st.session_state or "iou_threshold" not in st.session_state:
         _reset_thresholds()
 
-    with st.expander("⚙️ Pengaturan deteksi"):
+    with st.expander("Pengaturan deteksi"):
         conf = st.slider(
             "Confidence minimum",
             min_value=config.CONF_RANGE[0],
@@ -335,7 +333,7 @@ def hero_html() -> str:
         for cid, name in config.CLASS_NAMES.items()
     )
     return (
-        '<div class="sc-hero"><h1>🧹 SpotClean AI</h1>'
+        '<div class="sc-hero"><h1>SpotClean AI</h1>'
         "<p>Unggah foto fasilitas, lalu AI menandai kerusakan dan kotoran yang terlihat. "
         "Hasil adalah bantuan inspeksi dan wajib ditinjau petugas.</p>"
         f'<div class="sc-chips">{chips}</div></div>'
@@ -392,7 +390,7 @@ def show_results(image: Image.Image, result: dict) -> None:
 
         if detections:
             annotated = draw_detections(image, detections)
-            tab_result, tab_original = st.tabs(["🔍 Hasil", "🖼️ Foto asli"])
+            tab_result, tab_original = st.tabs(["Hasil deteksi", "Foto asli"])
             with tab_result:
                 st.image(annotated, width="stretch")
             with tab_original:
@@ -400,7 +398,7 @@ def show_results(image: Image.Image, result: dict) -> None:
             buffer = BytesIO()
             annotated.save(buffer, format="PNG")
             st.download_button(
-                "⬇️ Unduh gambar hasil",
+                "Unduh gambar hasil",
                 buffer.getvalue(),
                 file_name="spotclean_hasil.png",
                 mime="image/png",
@@ -429,7 +427,7 @@ def show_results(image: Image.Image, result: dict) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="SpotClean AI", page_icon="🧹", layout="centered")
+    st.set_page_config(page_title="SpotClean AI", layout="centered")
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown(hero_html(), unsafe_allow_html=True)
 
@@ -443,7 +441,7 @@ def main() -> None:
     conf, iou = threshold_controls()
 
     if uploaded is None:
-        st.info("👆 Unggah satu foto untuk memulai.")
+        st.info("Unggah satu foto untuk memulai.")
         footer()
         return
 
@@ -459,7 +457,7 @@ def main() -> None:
     with st.container(border=True):
         step_label("2 · Periksa foto")
         st.image(image, caption=uploaded.name, width="stretch")
-        if st.button("🔎 Deteksi gangguan", type="primary", width="stretch"):
+        if st.button("Deteksi gangguan", type="primary", width="stretch"):
             st.session_state["active_file"] = file_key
 
     if st.session_state.get("active_file") != file_key:
