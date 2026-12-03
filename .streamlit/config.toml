@@ -5,3 +5,6 @@ maxUploadSize = 10   # MB, samakan dengan MAX_UPLOAD_MB di config.py
 
 [browser]
 gatherUsageStats = false
+
+[theme]
+primaryColor = "#2a9d8f"

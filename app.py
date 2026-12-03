@@ -214,17 +214,53 @@ def draw_detections(image: Image.Image, detections: list[Detection]) -> Image.Im
 # --------------------------------------------------------------------------- #
 CSS = """
 <style>
-.block-container {max-width: 760px; padding-top: 2rem;}
-.sc-hero {padding: 1.1rem 1.25rem; border-radius: 14px; margin-bottom: 1rem;
-          background: linear-gradient(135deg, #2a9d8f 0%, #264653 100%); color: #fff;}
-.sc-hero h1 {margin: 0; padding: 0; font-size: 1.8rem; color: #fff;}
-.sc-hero p {margin: .35rem 0 0 0; opacity: .92; font-size: .92rem;}
-.sc-cards {display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 1rem 0;}
-.sc-card {flex: 1 1 100px; padding: .6rem .7rem; border-radius: 10px;
-          background: rgba(128,128,128,.12); text-align: center;}
-.sc-n {font-size: 1.6rem; font-weight: 700; line-height: 1.2;}
-.sc-l {font-size: .8rem; opacity: .8;}
-.sc-zero {opacity: .55;}
+#MainMenu, footer {visibility: hidden;}
+.block-container {max-width: 820px; padding-top: 1.5rem; padding-bottom: 2rem;}
+
+/* Header */
+.sc-hero {position: relative; overflow: hidden; padding: 1.4rem 1.5rem; border-radius: 18px;
+          margin-bottom: 1.2rem; color: #fff;
+          background: linear-gradient(135deg, #2a9d8f 0%, #1f7a72 45%, #264653 100%);
+          box-shadow: 0 10px 28px rgba(38, 70, 83, .22);}
+.sc-hero::after {content: ""; position: absolute; right: -50px; top: -50px; width: 180px; height: 180px;
+                 border-radius: 50%; background: rgba(255, 255, 255, .08);}
+.sc-hero h1 {margin: 0; padding: 0; font-size: 1.9rem; font-weight: 800; color: #fff; letter-spacing: -.01em;}
+.sc-hero p {margin: .4rem 0 0 0; opacity: .9; font-size: .93rem; line-height: 1.45; max-width: 36rem;}
+.sc-chips {display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem;}
+.sc-chip {display: inline-flex; align-items: center; gap: .4rem; padding: .22rem .65rem; border-radius: 999px;
+          background: rgba(255, 255, 255, .15); font-size: .78rem;}
+.sc-dot {width: .55rem; height: .55rem; border-radius: 50%; display: inline-block; flex: none;}
+
+/* Judul langkah */
+.sc-step {font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+          opacity: .6; margin: 0 0 .35rem 0;}
+
+/* Ringkasan */
+.sc-stats {display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: .2rem 0 1rem 0;}
+.sc-stat {padding: .8rem .9rem; border-radius: 12px; background: rgba(128, 128, 128, .10);
+          border: 1px solid rgba(128, 128, 128, .18);}
+.sc-stat .v {font-size: 1.45rem; font-weight: 750; line-height: 1.15; word-break: break-word;}
+.sc-stat .k {font-size: .75rem; opacity: .7; margin-top: .2rem;}
+
+/* Jumlah per kelas */
+.sc-rows {display: flex; flex-direction: column; gap: .5rem; margin: .3rem 0 1rem 0;}
+.sc-row {display: grid; grid-template-columns: 8rem 1fr 2rem; align-items: center; gap: .6rem; font-size: .88rem;}
+.sc-row .name {display: flex; align-items: center; gap: .45rem;}
+.sc-bar {height: .55rem; border-radius: 999px; background: rgba(128, 128, 128, .15); overflow: hidden;}
+.sc-bar > span {display: block; height: 100%; border-radius: 999px;}
+.sc-row .n {text-align: right; font-weight: 700;}
+.sc-zero {opacity: .45;}
+
+.sc-foot {text-align: center; font-size: .75rem; opacity: .5; margin-top: 2rem;}
+
+@media (max-width: 520px) {
+  .sc-hero {padding: 1.1rem 1.15rem;}
+  .sc-hero h1 {font-size: 1.55rem;}
+  .sc-stats {gap: .4rem;}
+  .sc-stat {padding: .6rem .65rem;}
+  .sc-stat .v {font-size: 1.15rem;}
+  .sc-row {grid-template-columns: 6.5rem 1fr 1.6rem;}
+}
 </style>
 """
 
@@ -288,17 +324,56 @@ def run_detection(image: Image.Image, key: tuple, conf: float, iou: float) -> di
     return result
 
 
-def count_cards_html(counts: dict[str, int]) -> str:
-    colors = {name: config.CLASS_COLORS.get(cid, (150, 150, 150)) for cid, name in config.CLASS_NAMES.items()}
-    cards = []
+def _rgb(class_id: int) -> str:
+    r, g, b = config.CLASS_COLORS.get(class_id, (150, 150, 150))
+    return f"rgb({r},{g},{b})"
+
+
+def hero_html() -> str:
+    chips = "".join(
+        f'<span class="sc-chip"><span class="sc-dot" style="background:{_rgb(cid)}"></span>{name}</span>'
+        for cid, name in config.CLASS_NAMES.items()
+    )
+    return (
+        '<div class="sc-hero"><h1>🧹 SpotClean AI</h1>'
+        "<p>Unggah foto fasilitas, lalu AI menandai kerusakan dan kotoran yang terlihat. "
+        "Hasil adalah bantuan inspeksi dan wajib ditinjau petugas.</p>"
+        f'<div class="sc-chips">{chips}</div></div>'
+    )
+
+
+def stats_html(total: int, top: str, elapsed: float) -> str:
+    items = [(str(total), "Total deteksi"), (top, "Kelas terbanyak"), (f"{elapsed:.2f} dtk", "Waktu proses")]
+    cells = "".join(f'<div class="sc-stat"><div class="v">{v}</div><div class="k">{k}</div></div>' for v, k in items)
+    return f'<div class="sc-stats">{cells}</div>'
+
+
+def count_rows_html(counts: dict[str, int]) -> str:
+    ids = {name: cid for cid, name in config.CLASS_NAMES.items()}
+    peak = max(counts.values(), default=0) or 1
+    rows = []
     for name, n in counts.items():
-        r, g, b = colors.get(name, (150, 150, 150))
+        color = _rgb(ids.get(name, -1))
         zero = " sc-zero" if n == 0 else ""
-        cards.append(
-            f'<div class="sc-card{zero}" style="border-top:4px solid rgb({r},{g},{b})">'
-            f'<div class="sc-n">{n}</div><div class="sc-l">{name}</div></div>'
+        width = round(100 * n / peak)
+        rows.append(
+            f'<div class="sc-row{zero}">'
+            f'<div class="name"><span class="sc-dot" style="background:{color}"></span>{name}</div>'
+            f'<div class="sc-bar"><span style="width:{width}%;background:{color}"></span></div>'
+            f'<div class="n">{n}</div></div>'
         )
-    return '<div class="sc-cards">' + "".join(cards) + "</div>"
+    return '<div class="sc-rows">' + "".join(rows) + "</div>"
+
+
+def step_label(text: str) -> None:
+    st.markdown(f'<div class="sc-step">{text}</div>', unsafe_allow_html=True)
+
+
+def footer() -> None:
+    st.markdown(
+        '<div class="sc-foot">SpotClean AI · YOLO11 · hasil deteksi perlu ditinjau petugas</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def show_results(image: Image.Image, result: dict) -> None:
@@ -307,61 +382,69 @@ def show_results(image: Image.Image, result: dict) -> None:
     for warning in result["warnings"]:
         st.warning(warning)
 
-    st.subheader("Hasil deteksi")
     counts = count_by_class(detections)
     total = len(detections)
-
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Total deteksi", total)
     top = max(counts, key=counts.get) if total else "-"
-    col2.metric("Kelas terbanyak", top)
-    col3.metric("Waktu proses", f"{result['elapsed']:.2f} dtk")
 
-    if detections:
-        annotated = draw_detections(image, detections)
-        st.image(annotated, caption="Hasil deteksi")
-        buffer = BytesIO()
-        annotated.save(buffer, format="PNG")
-        st.download_button("Unduh gambar hasil", buffer.getvalue(), file_name="spotclean_hasil.png", mime="image/png")
-    else:
-        # Hasil kosong adalah hasil normal, bukan kegagalan (US-05).
-        st.info(
-            "Tidak ada objek yang memenuhi kriteria deteksi "
-            f"(confidence ≥ {result['conf']:.2f}). Coba turunkan confidence minimum di Pengaturan deteksi."
-        )
+    with st.container(border=True):
+        step_label("3 · Hasil deteksi")
+        st.markdown(stats_html(total, top, result["elapsed"]), unsafe_allow_html=True)
 
-    st.markdown("**Jumlah per kelas**")
-    st.markdown(count_cards_html(counts), unsafe_allow_html=True)
-
-    if detections:
-        with st.expander("Detail prediksi"):
-            st.table(
-                [
-                    {"Kelas": d.label, "Confidence": f"{d.confidence:.2f}", "Posisi (x1,y1,x2,y2)": str(d.box)}
-                    for d in detections
-                ]
+        if detections:
+            annotated = draw_detections(image, detections)
+            tab_result, tab_original = st.tabs(["🔍 Hasil", "🖼️ Foto asli"])
+            with tab_result:
+                st.image(annotated, width="stretch")
+            with tab_original:
+                st.image(image, width="stretch")
+            buffer = BytesIO()
+            annotated.save(buffer, format="PNG")
+            st.download_button(
+                "⬇️ Unduh gambar hasil",
+                buffer.getvalue(),
+                file_name="spotclean_hasil.png",
+                mime="image/png",
+                width="stretch",
+            )
+        else:
+            # Hasil kosong adalah hasil normal, bukan kegagalan (US-05).
+            st.success(
+                "Tidak ada objek yang memenuhi kriteria deteksi "
+                f"(confidence ≥ {result['conf']:.2f}). Bila ragu, turunkan confidence minimum di Pengaturan deteksi."
             )
 
-    st.caption(f"Confidence ≥ {result['conf']:.2f} · IoU {result['iou']:.2f}")
+        st.markdown("**Jumlah per kelas**")
+        st.markdown(count_rows_html(counts), unsafe_allow_html=True)
+
+        if detections:
+            with st.expander(f"Detail prediksi ({total})"):
+                st.table(
+                    [
+                        {"Kelas": d.label, "Confidence": f"{d.confidence:.2f}", "Posisi (x1,y1,x2,y2)": str(d.box)}
+                        for d in detections
+                    ]
+                )
+
+        st.caption(f"Confidence ≥ {result['conf']:.2f} · IoU {result['iou']:.2f}")
 
 
 def main() -> None:
     st.set_page_config(page_title="SpotClean AI", page_icon="🧹", layout="centered")
     st.markdown(CSS, unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sc-hero"><h1>🧹 SpotClean AI</h1>'
-        "<p>Deteksi crack, mold, peeling paint, stain, dan trash dari foto fasilitas. "
-        "Hasil adalah bantuan inspeksi dan wajib ditinjau petugas.</p></div>",
-        unsafe_allow_html=True,
-    )
+    st.markdown(hero_html(), unsafe_allow_html=True)
+
+    with st.container(border=True):
+        step_label("1 · Unggah foto")
+        # Tanpa pembatasan 'type' agar semua kesalahan format ditangani validate_upload
+        # dengan pesan yang seragam.
+        uploaded = st.file_uploader("Unggah foto (JPG, JPEG, PNG)", label_visibility="collapsed")
+        st.caption(f"JPG, JPEG, atau PNG · maksimal {config.MAX_UPLOAD_MB} MB")
 
     conf, iou = threshold_controls()
 
-    # Tanpa pembatasan 'type' agar semua kesalahan format ditangani validate_upload
-    # dengan pesan yang seragam.
-    uploaded = st.file_uploader("Unggah foto (JPG, JPEG, PNG)")
     if uploaded is None:
-        st.info("Unggah satu foto untuk memulai.")
+        st.info("👆 Unggah satu foto untuk memulai.")
+        footer()
         return
 
     data = uploaded.getvalue()
@@ -369,14 +452,18 @@ def main() -> None:
         image = validate_upload(uploaded.name, data)
     except InputError as exc:
         st.error(f"Input tidak valid: {exc}")
+        footer()
         return
 
-    st.image(image, caption=uploaded.name)
-
     file_key = hashlib.md5(data).hexdigest()
-    if st.button("Deteksi gangguan", type="primary"):
-        st.session_state["active_file"] = file_key
+    with st.container(border=True):
+        step_label("2 · Periksa foto")
+        st.image(image, caption=uploaded.name, width="stretch")
+        if st.button("🔎 Deteksi gangguan", type="primary", width="stretch"):
+            st.session_state["active_file"] = file_key
+
     if st.session_state.get("active_file") != file_key:
+        footer()
         return
 
     # Setelah foto ini dideteksi sekali, menggeser slider langsung memperbarui hasil.
@@ -384,9 +471,11 @@ def main() -> None:
         result = run_detection(image, (file_key, round(conf, 3), round(iou, 3)), conf, iou)
     except InferenceError as exc:
         st.error(f"Proses deteksi gagal: {exc}")
+        footer()
         return
 
     show_results(image, result)
+    footer()
 
 
 if __name__ == "__main__":
